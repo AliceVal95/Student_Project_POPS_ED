@@ -146,14 +146,40 @@ def cmd_export(args):
         for key in ("hr", "rr", "sbp", "temp_c"):
             i = score_band_vital(key, None, band)
             thresholds[band][i["item"]] = i["threshold"]
+    from inference_layer import assess, row_to_vitals
+    from diagnosis_codes import label, chapter
+
+    def opt(row, col, kind=str):
+        v = row.get(col)
+        return None if v is None or is_missing(v) else kind(v)
+
+    from add_visit_info import EXTRA
+
+    def visit_details(row):
+        out = {}
+        for _, _, _, col, how in EXTRA:
+            v = opt(row, col)
+            if v is None:
+                continue
+            if how in ("icd",):
+                out[col] = f"{v} – {label(v)}" if not label(v).startswith(v) else f"{v} ({chapter(v)})"
+            elif how == "num":
+                out[col] = int(float(v))
+            else:
+                out[col] = v
+        return out
+
     cases = []
-    for cid in df["case_id"]:
-        r = assess_case_id(cid, df)
+    for _, row in df.iterrows():
+        r = assess(row_to_vitals(row), case_id=row["case_id"])
         vitals = [[None if is_missing(i["value"]) else round(float(i["value"]), 2), i["points"]]
                   for i in r["items"][:5]]
+        diag = opt(row, "DIAG1")
         cases.append([r["case_id"], r["age"], r["age_band"], r["kpops_total"],
                       r["vitals_measured"], r["adjusted"]["score"] if r["adjusted"] else None,
-                      vitals, r["flags"]])
+                      vitals, r["flags"],
+                      opt(row, "VISIT_MONTH", int), opt(row, "VISIT_WEEKDAY"),
+                      opt(row, "ARRIVAL_HOUR", int), diag, label(diag), chapter(diag), visit_details(row)])
     data = {
         "generated": date.today().isoformat(),
         "source": DATA_FILE,

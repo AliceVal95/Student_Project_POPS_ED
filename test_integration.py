@@ -148,5 +148,52 @@ class TestExportForWebPage(unittest.TestCase):
         self.assertEqual(len(self.data["thresholds"]), 5)
 
 
+class TestVisitInfoAndDiagnosis(unittest.TestCase):
+    """add_visit_info.py (linking the raw NHAMCS record) and diagnosis_codes.py."""
+
+    def test_format_code(self):
+        from diagnosis_codes import format_code
+        self.assertEqual(format_code("K297"), "K29.7")
+        self.assertEqual(format_code("R21-"), "R21")
+        self.assertIsNone(format_code("-9  "))
+
+    def test_label_and_chapter(self):
+        from diagnosis_codes import label, chapter
+        self.assertEqual(label("J21.9"), "Bronchiolitis")
+        self.assertEqual(chapter("K29.7"), "Digestive system")
+        self.assertEqual(chapter("H66.9"), "Ear")
+        self.assertEqual(label(None), "No diagnosis recorded")
+
+    def test_link_check_catches_a_wrong_row(self):
+        import os
+        import pandas as pd
+        if not os.path.exists("ed2022_pediatric_raw.csv"):
+            self.skipTest("raw file not in folder")
+        from add_visit_info import check_link
+        master = pd.read_csv("ed2022_pediatric_vitals_with_ids.csv")
+        records = pd.read_csv("ed2022_pediatric_raw.csv", dtype=str)["RAW_RECORD"]
+        self.assertEqual(check_link(master, records), [])           # all rows match
+        broken = master.copy()
+        broken.loc[5, "PULSE"] = 999                                 # one wrong value
+        self.assertTrue(check_link(broken, records))                 # -> refused
+
+    def test_master_has_visit_columns(self):
+        import pandas as pd
+        from add_visit_info import VISIT_COLUMNS
+        cols = pd.read_csv("ed2022_pediatric_vitals_with_ids.csv", nrows=1).columns
+        for c in VISIT_COLUMNS:
+            self.assertIn(c, cols)
+
+    def test_decoded_values_are_consistent(self):
+        import pandas as pd
+        d = pd.read_csv("ed2022_pediatric_vitals_with_ids.csv")
+        admitted = d["ADMITTED"] == "Yes"
+        self.assertEqual(admitted.sum(), 176)
+        self.assertTrue(d.loc[~admitted, "HOSPITAL_DAYS"].isna().all())   # not admitted -> no hospital days
+        self.assertTrue(set(d["SEX"].dropna()) <= {"Female", "Male"})
+        self.assertTrue(d["PAIN_SCALE"].dropna().between(0, 10).all())
+        self.assertTrue(d["WAIT_MIN"].dropna().ge(0).all())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

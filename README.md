@@ -13,8 +13,13 @@ Scores children's vital signs with the Kiwoko Paediatric Observation Priority Sc
 | `cli.py` | Command-line interface to test the layer |
 | `test_scenarios.py` | 26 automatic tests with made-up patients |
 | `integration_layer.py` | Translates a KPOPS result into a FHIR Bundle (simplified FHIR R4) |
-| `test_integration.py` | 17 tests for the FHIR output and the web export |
+| `test_integration.py` | 22 tests: FHIR output, web export, visit info and diagnoses |
 | `ui/index.html` | Web page (user interface): case lookup + overview, KPOPS colours |
+| `diagnosis_codes.py` | Names for the most common ICD-10 first diagnoses + ICD-10 chapters |
+| `add_visit_info.py` | Adds 33 visit columns (time, triage, waiting time, outcome, tests, diagnoses …) from the raw NHAMCS record (checks every row first) |
+| `install_plugin.sh` | Omarchy plugin installer: adds "KPOPS Paediatric ED" to the app launcher |
+| `DATA_DICTIONARY.md` | Everything the raw file contains (~1,100 variables), and which ones we use |
+| `ed2022_pediatric_raw.csv` | Raw NHAMCS 2022 records (one 2,382-character line per visit) |
 | `ui/kpops_data.js` | Results for the web page, made by `python cli.py export` |
 | `ed2022_pediatric_vitals_with_ids.csv` | Master data file (3,427 cases, with `case_id` + `case_uuid`) |
 | `kpops_results.csv` | KPOPS results for all cases |
@@ -39,7 +44,7 @@ python3 cli.py all                            # all cases -> kpops_results.csv
 python3 cli.py fhir ED22-PED-00010            # one case as FHIR JSON
 python3 cli.py fhir ED22-PED-00010 --out case.json   # save it as a file
 python3 cli.py export                         # results -> ui/kpops_data.js for the web page
-python3 cli.py test                           # run all 43 tests
+python3 cli.py test                           # run all 48 tests
 ```
 
 ## Max score
@@ -68,6 +73,17 @@ Full chart: 9 items x 2 = 18. Dataset (vitals only): 5 items x 2 = 10.
 14. User interface: one web page (ui/index.html), views = case lookup + overview, plain look with KPOPS colours.
     The page only displays; all KPOPS calculating stays in the Python inference layer (export -> ui/kpops_data.js).
     Score shown as total / maximum of what was measured (e.g. 3 / 8 = 4 vitals x 2). Band and colour still come from the total.
+15. Visit info: month, weekday, arrival hour and first diagnosis linked from the raw NHAMCS record by row order, only after every row's age and vitals matched (pulse code 998 = Doppler).
+    CDC: visit month must not be used for seasonal estimates (warning on the chart).
+    Validation on the page: admission rate, waiting time and ED triage compared by KPOPS band.
+    Race/ethnicity deliberately not added. Counts are unweighted sample counts, not national totals. Diagnosis names only for the most common codes; others show their ICD-10 chapter.
+
+## Omarchy plugin
+```bash
+bash install_plugin.sh              # add KPOPS to the launcher
+bash install_plugin.sh --uninstall  # remove it
+```
+Then press Super + Space and type KPOPS. The page opens in its own window.
 
 ## Web page
 Open `ui/index.html` in the browser. After changing the inference layer, run `python cli.py export` again.
