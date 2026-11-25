@@ -195,5 +195,41 @@ class TestVisitInfoAndDiagnosis(unittest.TestCase):
         self.assertTrue(d["WAIT_MIN"].dropna().ge(0).all())
 
 
+class TestWebCalculatorMatchesPython(unittest.TestCase):
+    """The page's calculator (ui/kpops_score.js) must give the SAME result as the
+    Python inference layer for every child. Needs Node.js (GitHub Actions has it)."""
+
+    def test_all_children_same_result(self):
+        import os, re, shutil, subprocess, sys, tempfile
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js not installed")
+        out = os.path.join(tempfile.mkdtemp(), "kpops_data.js")
+        subprocess.run([sys.executable, "cli.py", "export", "--out", out], check=True, capture_output=True)
+        script = """
+        const vm = require("vm"), fs = require("fs");
+        const ctx = { window: {} }; ctx.globalThis = ctx.window; vm.createContext(ctx);
+        vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx);
+        vm.runInContext(fs.readFileSync("ui/kpops_score.js", "utf8"), ctx);
+        const D = ctx.window.KPOPS_DATA, K = ctx.window.KPOPS;
+        const keys = ["spo2", "hr", "rr", "sbp", "temp_c"];
+        const strip = f => f.replace(/\\(.*?\\)/g, "").trim();
+        const bad = [];
+        for (const c of D.cases) {
+          const v = { age: c[1] };
+          keys.forEach((k, i) => v[k] = c[6][i][0]);
+          const r = K.scoreChild(v, D.rules, D.priority);
+          const same = r.total === c[3] && r.measured === c[4] && r.adjusted === c[5] &&
+                       JSON.stringify(r.flags.map(strip)) === JSON.stringify(c[7].map(strip));
+          if (!same) bad.push(c[0]);
+        }
+        console.log(JSON.stringify({ checked: D.cases.length, bad: bad.slice(0, 5), nbad: bad.length }));
+        """
+        res = subprocess.run([node, "-e", script, out], capture_output=True, text=True, check=True)
+        result = json.loads(res.stdout)
+        self.assertEqual(result["checked"], 3427)
+        self.assertEqual(result["nbad"], 0, f"page and Python differ for: {result['bad']}")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

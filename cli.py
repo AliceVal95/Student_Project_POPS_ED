@@ -180,7 +180,16 @@ def cmd_export(args):
                       vitals, r["flags"],
                       opt(row, "VISIT_MONTH", int), opt(row, "VISIT_WEEKDAY"),
                       opt(row, "ARRIVAL_HOUR", int), diag, label(diag), chapter(diag), visit_details(row)])
+    from inference_layer import (SPO2_RED, SPO2_GREEN, AVPU_POINTS, VALID_RANGES,
+                                 MIN_VITALS_FOR_ADJUSTED, VITALS_IN_DATA)
+    rules = {   # the knowledge base, so the page's calculator uses the SAME thresholds
+        "age_bands": {b: {k: list(v) for k, v in t.items()} for b, t in AGE_BANDS.items()},
+        "spo2_red": SPO2_RED, "spo2_green": SPO2_GREEN, "avpu": AVPU_POINTS,
+        "valid": {k: list(v) for k, v in VALID_RANGES.items()},
+        "min_vitals_for_adjusted": MIN_VITALS_FOR_ADJUSTED, "vitals_in_data": VITALS_IN_DATA,
+    }
     data = {
+        "rules": rules,
         "generated": date.today().isoformat(),
         "source": DATA_FILE,
         "vitals": ["SpO2", "Pulse", "Respiratory rate", "Systolic BP", "Temperature"],

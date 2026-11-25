@@ -1,4 +1,4 @@
-# KPOPS Inference Layer + CLI
+# Kiwoko Paediatric Observation Priority Score (KPOPS) – Inference Layer, CLI and Web Page
 
 Student project, Digital Health. Not for clinical use.
 
@@ -20,6 +20,7 @@ Scores children's vital signs with the Kiwoko Paediatric Observation Priority Sc
 | `install_plugin.sh` | Omarchy plugin installer: adds "KPOPS Paediatric ED" to the app launcher |
 | `DATA_DICTIONARY.md` | Everything the raw file contains (~1,100 variables), and which ones we use |
 | `ed2022_pediatric_raw.csv` | Raw NHAMCS 2022 records (one 2,382-character line per visit) |
+| `ui/kpops_score.js` | Calculator for the page; uses the thresholds exported from the Python knowledge base |
 | `ui/kpops_data.js` | Results for the web page, made by `python cli.py export` |
 | `ed2022_pediatric_vitals_with_ids.csv` | Master data file (3,427 cases, with `case_id` + `case_uuid`) |
 | `kpops_results.csv` | KPOPS results for all cases |
@@ -44,7 +45,7 @@ python3 cli.py all                            # all cases -> kpops_results.csv
 python3 cli.py fhir ED22-PED-00010            # one case as FHIR JSON
 python3 cli.py fhir ED22-PED-00010 --out case.json   # save it as a file
 python3 cli.py export                         # results -> ui/kpops_data.js for the web page
-python3 cli.py test                           # run all 48 tests
+python3 cli.py test                           # run all 49 tests
 ```
 
 ## Max score
@@ -87,5 +88,9 @@ Then press Super + Space and type KPOPS. The page opens in its own window.
 
 ## Web page
 Open `ui/index.html` in the browser. After changing the inference layer, run `python cli.py export` again.
+
+16. Web page: full name instead of abbreviation; groups named by meaning ("Review within 30 minutes") instead of score ranges; lists show age, diagnosis, score and review instead of case IDs.
+    Look-up by short number ("10") and example buttons, so no case ID is needed. Calculator: type in vital signs, score appears.
+    The calculator reads the thresholds exported from the Python knowledge base; a test checks page and Python agree for all 3,427 children.
 
 Decisions 6-11 are interpretations or additions beyond the official chart.
