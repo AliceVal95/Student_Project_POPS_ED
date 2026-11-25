@@ -1,0 +1,152 @@
+"""
+TESTS for the integration layer (KPOPS result -> FHIR Bundle)
+=============================================================
+Run:  python cli.py test   (runs these together with test_scenarios.py)
+"""
+
+import json
+import unittest
+
+from inference_layer import assess
+from integration_layer import to_fhir_bundle, to_fhir_json
+
+# The infant from test_02: RR 61 (2 points, too high), temp 38.3 (1 point), no BP
+INFANT = {"age": 0, "hr": 146, "rr": 61, "spo2": 99, "temp_c": 38.3}
+
+
+def bundle_for(vitals, case_id="TEST-001"):
+    return to_fhir_bundle(assess(vitals, case_id=case_id))
+
+
+def resources(bundle):
+    return [e["resource"] for e in bundle["entry"]]
+
+
+def vital(bundle, loinc):
+    for r in resources(bundle):
+        if r["resourceType"] == "Observation" and r["code"]["coding"][0]["code"] == loinc:
+            return r
+
+
+def kpops_obs(bundle):
+    return next(r for r in resources(bundle)
+                if r["resourceType"] == "Observation" and r["code"]["coding"][0]["code"] == "kpops-total")
+
+
+class TestBundleStructure(unittest.TestCase):
+
+    def setUp(self):
+        self.b = bundle_for(INFANT)
+
+    def test_is_a_collection_bundle(self):
+        self.assertEqual(self.b["resourceType"], "Bundle")
+        self.assertEqual(self.b["type"], "collection")
+
+    def test_has_patient_5_vitals_and_kpops(self):
+        types = [r["resourceType"] for r in resources(self.b)]
+        self.assertEqual(types.count("Patient"), 1)
+        self.assertEqual(types.count("Observation"), 6)
+
+    def test_patient_has_only_case_id(self):
+        patient = resources(self.b)[0]
+        self.assertEqual(patient["identifier"][0]["value"], "TEST-001")
+        self.assertNotIn("name", patient)        # no personal data
+
+    def test_every_reference_points_to_something_in_the_bundle(self):
+        full_urls = {e["fullUrl"] for e in self.b["entry"]}
+        text = json.dumps(self.b)
+        refs = [part.split('"')[0] for part in text.split('"reference": "')[1:]]
+        self.assertTrue(refs)
+        for ref in refs:
+            self.assertIn(ref, full_urls)
+
+    def test_valid_json_and_reproducible(self):
+        a = to_fhir_json(assess(INFANT, case_id="TEST-001"))
+        b = to_fhir_json(assess(INFANT, case_id="TEST-001"))
+        json.loads(a)
+        self.assertEqual(a, b)                   # same input -> same output, same ids
+
+
+class TestVitalObservations(unittest.TestCase):
+
+    def setUp(self):
+        self.b = bundle_for(INFANT)
+
+    def test_loinc_codes_and_units(self):
+        expected = {"8867-4": "/min", "9279-1": "/min", "2708-6": "%", "8310-5": "Cel"}
+        for code, unit in expected.items():
+            with self.subTest(loinc=code):
+                self.assertEqual(vital(self.b, code)["valueQuantity"]["code"], unit)
+
+    def test_dangerous_high_rr_is_HH(self):
+        rr = vital(self.b, "9279-1")
+        self.assertEqual(rr["valueQuantity"]["value"], 61)
+        self.assertEqual(rr["interpretation"][0]["coding"][0]["code"], "HH")
+
+    def test_fever_is_H_and_normal_pulse_is_N(self):
+        self.assertEqual(vital(self.b, "8310-5")["interpretation"][0]["coding"][0]["code"], "H")
+        self.assertEqual(vital(self.b, "8867-4")["interpretation"][0]["coding"][0]["code"], "N")
+
+    def test_low_values_are_L_and_LL(self):
+        b = bundle_for({"age": 8, "hr": 75, "spo2": 88})   # pulse 70-79 = 1 low, SpO2 <90 = 2
+        self.assertEqual(vital(b, "8867-4")["interpretation"][0]["coding"][0]["code"], "L")
+        self.assertEqual(vital(b, "2708-6")["interpretation"][0]["coding"][0]["code"], "LL")
+
+    def test_missing_bp_has_data_absent_reason(self):
+        bp = vital(self.b, "8480-6")
+        self.assertNotIn("valueQuantity", bp)
+        self.assertEqual(bp["dataAbsentReason"]["coding"][0]["code"], "not-performed")
+
+
+class TestKpopsObservation(unittest.TestCase):
+
+    def test_total_band_and_adjusted(self):
+        k = kpops_obs(bundle_for(INFANT))
+        self.assertEqual(k["valueInteger"], 3)
+        comps = {c["code"]["coding"][0]["code"]: c for c in k["component"]}
+        self.assertEqual(comps["priority-band"]["valueString"], "2-4")
+        self.assertEqual(comps["vitals-measured"]["valueInteger"], 4)
+        self.assertEqual(comps["adjusted-score"]["valueInteger"], 4)
+
+    def test_flags_are_kept_as_notes(self):
+        notes = [n["text"] for n in kpops_obs(bundle_for(INFANT))["note"]]
+        self.assertTrue(any(n.startswith("VITALS INCOMPLETE") for n in notes))
+
+    def test_derived_from_all_5_vitals(self):
+        self.assertEqual(len(kpops_obs(bundle_for(INFANT))["derivedFrom"]), 5)
+
+    def test_complete_vitals_have_no_adjusted_score(self):
+        k = kpops_obs(bundle_for({"age": 8, "hr": 90, "rr": 22, "spo2": 98, "sbp": 100, "temp_c": 37}))
+        codes = [c["code"]["coding"][0]["code"] for c in k["component"]]
+        self.assertNotIn("adjusted-score", codes)
+
+
+class TestExportForWebPage(unittest.TestCase):
+    """python cli.py export -> ui/kpops_data.js (what the web page reads)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import os, subprocess, sys, tempfile
+        if not os.path.exists("ed2022_pediatric_vitals_with_ids.csv"):
+            raise unittest.SkipTest("CSV not found")
+        cls.out = os.path.join(tempfile.mkdtemp(), "kpops_data.js")
+        subprocess.run([sys.executable, "cli.py", "export", "--out", cls.out], check=True,
+                       capture_output=True)
+        text = open(cls.out, encoding="utf-8").read()
+        cls.data = json.loads(text.split("window.KPOPS_DATA = ", 1)[1].rstrip().rstrip(";"))
+
+    def test_all_cases_exported(self):
+        self.assertEqual(len(self.data["cases"]), 3427)
+
+    def test_known_case_matches_inference_layer(self):
+        case = next(c for c in self.data["cases"] if c[0] == "ED22-PED-00010")
+        self.assertEqual(case[3], 3)          # KPOPS total
+        self.assertEqual(case[4], 4)          # vitals measured -> shown as 3 / 8
+        self.assertEqual(case[5], 4)          # adjusted score
+
+    def test_thresholds_for_every_age_band(self):
+        self.assertEqual(len(self.data["thresholds"]), 5)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

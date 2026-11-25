@@ -121,5 +121,32 @@ class TestKpopsObservation(unittest.TestCase):
         self.assertNotIn("adjusted-score", codes)
 
 
+class TestExportForWebPage(unittest.TestCase):
+    """python cli.py export -> ui/kpops_data.js (what the web page reads)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import os, subprocess, sys, tempfile
+        if not os.path.exists("ed2022_pediatric_vitals_with_ids.csv"):
+            raise unittest.SkipTest("CSV not found")
+        cls.out = os.path.join(tempfile.mkdtemp(), "kpops_data.js")
+        subprocess.run([sys.executable, "cli.py", "export", "--out", cls.out], check=True,
+                       capture_output=True)
+        text = open(cls.out, encoding="utf-8").read()
+        cls.data = json.loads(text.split("window.KPOPS_DATA = ", 1)[1].rstrip().rstrip(";"))
+
+    def test_all_cases_exported(self):
+        self.assertEqual(len(self.data["cases"]), 3427)
+
+    def test_known_case_matches_inference_layer(self):
+        case = next(c for c in self.data["cases"] if c[0] == "ED22-PED-00010")
+        self.assertEqual(case[3], 3)          # KPOPS total
+        self.assertEqual(case[4], 4)          # vitals measured -> shown as 3 / 8
+        self.assertEqual(case[5], 4)          # adjusted score
+
+    def test_thresholds_for_every_age_band(self):
+        self.assertEqual(len(self.data["thresholds"]), 5)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

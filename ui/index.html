@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiwoko POPS – Paediatric ED 2022</title>
+<style>
+  :root {
+    --green: #5E9E3A; --green-bg: #EAF3DE; --green-text: #27500A;
+    --orange: #E69B2E; --orange-bg: #FAEEDA; --orange-text: #633806;
+    --red: #D9453F; --red-bg: #FCEBEB; --red-text: #791F1F;
+    --darkred: #8E1F1B; --darkred-bg: #F7C1C1;
+    --grey: #B4B2A9; --grey-bg: #F1EFE8; --grey-text: #5F5E5A;
+    --text: #222; --muted: #666; --line: #e3e3e0; --bg: #fff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+           justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  h2 { font-size: 16px; font-weight: 600; margin: 32px 0 12px; }
+  form { display: flex; gap: 8px; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; width: 190px; }
+  button { font: inherit; padding: 8px 12px; border: 1px solid #ccc; border-radius: 8px;
+           background: #fff; cursor: pointer; }
+  button:hover { background: #f5f5f3; }
+  .error { color: var(--red-text); font-size: 13px; margin: 6px 0 0; min-height: 1em; }
+
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; }
+  .case-head { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  .score { min-width: 120px; text-align: center; border-radius: 10px; padding: 12px 16px; }
+  .score .big { font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .score .lbl { font-size: 12px; }
+  .band-0-1 { background: var(--green-bg); color: var(--green-text); }
+  .band-2-4 { background: var(--orange-bg); color: var(--orange-text); }
+  .band-5-7 { background: var(--red-bg); color: var(--red-text); }
+  .band-8   { background: var(--darkred-bg); color: var(--darkred); }
+  .actions p { margin: 2px 0; }
+  .actions .title { font-weight: 600; font-size: 16px; }
+  .meta { color: var(--muted); font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px;
+       border-bottom: 1px solid var(--line); padding: 6px 8px; }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.thr { color: var(--muted); font-size: 12px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+          font-weight: 600; white-space: nowrap; }
+  .p0 { background: var(--green-bg); color: var(--green-text); }
+  .p1 { background: var(--orange-bg); color: var(--orange-text); }
+  .p2 { background: var(--red-bg); color: var(--red-text); }
+  .pn { background: var(--grey-bg); color: var(--grey-text); }
+
+  ul.flags { margin: 16px 0 0; padding: 0; list-style: none; }
+  ul.flags li { padding: 6px 10px; border-radius: 6px; margin-top: 6px; font-size: 14px; }
+  .f-warn { background: var(--orange-bg); color: var(--orange-text); }
+  .f-danger { background: var(--red-bg); color: var(--red-text); }
+  .f-info { background: var(--grey-bg); color: var(--grey-text); }
+
+  .bars { margin-top: 8px; }
+  .bar-row { display: grid; grid-template-columns: 70px 1fr 120px; gap: 10px; align-items: center;
+             margin: 6px 0; cursor: pointer; }
+  .bar-row:hover .track { outline: 2px solid #ccc; }
+  .track { background: #f3f3f1; border-radius: 6px; height: 22px; overflow: hidden; }
+  .fill { height: 100%; }
+  .count { font-size: 13px; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+  .stat { background: #f6f6f4; border-radius: 8px; padding: 12px; }
+  .stat .n { font-size: 22px; font-weight: 600; }
+  .stat .t { font-size: 12px; color: var(--muted); }
+  .case-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .case-list button { font-size: 12px; padding: 4px 8px; }
+
+  footer { margin-top: 40px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Kiwoko POPS – Paediatric ED 2022
+      <small>Vitals-only KPOPS (Kiwoko Paediatric Observation Priority Score)</small></h1>
+    <div>
+      <form id="search">
+        <input id="caseInput" placeholder="ED22-PED-00010" aria-label="Case ID" list="caseIds">
+        <datalist id="caseIds"></datalist>
+        <button type="submit">Show case</button>
+        <button type="button" id="random">Random</button>
+      </form>
+      <p class="error" id="error"></p>
+    </div>
+  </header>
+
+  <section id="case"></section>
+
+  <h2>Overview: all cases</h2>
+  <p class="meta">Official KPOPS band per case. Click a band to list its cases.</p>
+  <div class="bars" id="bars"></div>
+  <div class="stats" id="stats"></div>
+  <div id="bandList"></div>
+
+  <footer id="footer"></footer>
+</main>
+
+<script src="kpops_data.js"></script>
+<script>
+const D = window.KPOPS_DATA;
+const $ = id => document.getElementById(id);
+
+// --- helpers -------------------------------------------------------------
+const bandClass = b => b === "8+" ? "band-8" : "band-" + b;
+const pointClass = p => p === null ? "pn" : "p" + p;
+const pointLabel = p => p === null ? "Not measured" : ["Normal", "At risk", "Dangerous"][p] + " · " + p;
+const priorityOf = total => D.priority.find(p => total >= p.min);
+const fmt = v => Number.isInteger(v) ? v : v.toFixed(1);
+const byId = {};
+D.cases.forEach(c => byId[c[0]] = c);
+
+function flagClass(f) {
+  if (f.startsWith("VITALS INCOMPLETE") || f.startsWith("POSSIBLY") || f.startsWith("TAKE VITALS")) return "f-warn";
+  if (f.includes("DANGEROUS")) return "f-danger";
+  if (f.includes("AT RISK")) return "f-warn";
+  return "f-info";
+}
+
+// --- case card -----------------------------------------------------------
+function showCase(id) {
+  const c = byId[id.trim().toUpperCase()];
+  if (!c) { $("error").textContent = "Case not found. Format: ED22-PED-00001 to ED22-PED-" + String(D.cases.length).padStart(5, "0"); return; }
+  $("error").textContent = "";
+  const [caseId, age, ageBand, total, measured, adjusted, vitals, flags] = c;
+  const max = measured * 2;
+  const pr = priorityOf(total);
+  const thr = D.thresholds[ageBand];
+
+  const rows = vitals.map(([v, p], i) => `
+    <tr>
+      <td>${D.vitals[i]}</td>
+      <td>${v === null ? "–" : fmt(v) + " " + D.units[i]}</td>
+      <td><span class="pill ${pointClass(p)}">${pointLabel(p)}</span></td>
+      <td class="thr">${thr[D.vitals[i]]}</td>
+    </tr>`).join("");
+
+  const adj = adjusted !== null
+    ? `<p class="meta">Adjusted (proportional) score: ${adjusted} – not official KPOPS</p>` : "";
+
+  $("case").innerHTML = `
+    <div class="card">
+      <div class="case-head">
+        <div class="score ${bandClass(pr.band)}">
+          <div class="big">${measured ? total + " / " + max : "– / 0"}</div>
+          <div class="lbl">KPOPS · band ${pr.band}</div>
+        </div>
+        <div class="actions">
+          <p class="title">${caseId}</p>
+          <p class="meta">Age ${age} · chart band ${ageBand} · ${measured} of 5 vitals measured · full chart max 18</p>
+          <p><strong>Review patient:</strong> ${pr.review}</p>
+          <p><strong>Inform clinician:</strong> ${pr.inform}</p>
+          <p><strong>Repeat vitals:</strong> ${pr.repeat}</p>
+          ${adj}
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Vital</th><th>Value</th><th>KPOPS</th><th>Thresholds (${ageBand})</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <ul class="flags">${(flags.length ? flags : ["No flags"]).map(f => `<li class="${flags.length ? flagClass(f) : "f-info"}">${f}</li>`).join("")}</ul>
+    </div>`;
+  $("caseInput").value = caseId;
+  history.replaceState(null, "", "#" + caseId);
+}
+
+// --- overview ------------------------------------------------------------
+function showOverview() {
+  const bands = ["0-1", "2-4", "5-7", "8+"];
+  const colors = { "0-1": "var(--green)", "2-4": "var(--orange)", "5-7": "var(--red)", "8+": "var(--darkred)" };
+  const counts = Object.fromEntries(bands.map(b => [b, 0]));
+  D.cases.forEach(c => counts[priorityOf(c[3]).band]++);
+  const n = D.cases.length;
+
+  $("bars").innerHTML = bands.map(b => `
+    <div class="bar-row" data-band="${b}" role="button" tabindex="0" aria-label="List cases in band ${b}">
+      <strong>${b}</strong>
+      <div class="track"><div class="fill" style="width:${(counts[b] / n * 100).toFixed(1)}%;background:${colors[b]}"></div></div>
+      <span class="count">${counts[b].toLocaleString("en")} (${(counts[b] / n * 100).toFixed(1)} %)</span>
+    </div>`).join("");
+
+  const complete = D.cases.filter(c => c[4] === 5).length;
+  const takeFirst = D.cases.filter(c => c[4] < 3).length;
+  const under = D.cases.filter(c => c[7].some(f => f.startsWith("POSSIBLY"))).length;
+  $("stats").innerHTML = [
+    [n, "cases in total"], [complete, "all 5 vitals measured"],
+    [n - complete, "VITALS INCOMPLETE"], [under, "possibly underestimated"], [takeFirst, "take vitals first (< 3 vitals)"]
+  ].map(([v, t]) => `<div class="stat"><div class="n">${v.toLocaleString("en")}</div><div class="t">${t}</div></div>`).join("");
+
+  document.querySelectorAll(".bar-row").forEach(r => {
+    const open = () => listBand(r.dataset.band);
+    r.addEventListener("click", open);
+    r.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+  });
+}
+
+function listBand(band) {
+  const ids = D.cases.filter(c => priorityOf(c[3]).band === band).map(c => c[0]);
+  const shown = ids.slice(0, 60);
+  $("bandList").innerHTML = `
+    <h2>Band ${band}: ${ids.length.toLocaleString("en")} cases${ids.length > shown.length ? " (first " + shown.length + " shown)" : ""}</h2>
+    <div class="case-list">${shown.map(id => `<button data-id="${id}">${id}</button>`).join("") || "<p class='meta'>No cases in this band.</p>"}</div>`;
+  $("bandList").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    showCase(b.dataset.id); window.scrollTo({ top: 0, behavior: "smooth" });
+  }));
+}
+
+// --- start ---------------------------------------------------------------
+$("caseIds").innerHTML = D.cases.map(c => `<option value="${c[0]}">`).join("");
+$("search").addEventListener("submit", e => { e.preventDefault(); showCase($("caseInput").value); });
+$("caseInput").addEventListener("input", () => { $("error").textContent = ""; });
+$("random").addEventListener("click", () => showCase(D.cases[Math.floor(Math.random() * D.cases.length)][0]));
+$("footer").innerHTML = `Data: ${D.source} (${D.cases.length.toLocaleString("en")} cases), exported ${D.generated}.
+  Scoring: KPOPS chart, Kiwoko Hospital, v1 March 2024 – vitals only (5 of 9 items); breathing, AVPU, HCW instinct and other history are not in the data, so real scores may be higher.
+  Student project, Digital Health – not for clinical use.`;
+showOverview();
+showCase(location.hash.slice(1) || "ED22-PED-00010");
+</script>
+</body>
+</html>

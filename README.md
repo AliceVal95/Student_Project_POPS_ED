@@ -13,7 +13,9 @@ Scores children's vital signs with the Kiwoko Paediatric Observation Priority Sc
 | `cli.py` | Command-line interface to test the layer |
 | `test_scenarios.py` | 26 automatic tests with made-up patients |
 | `integration_layer.py` | Translates a KPOPS result into a FHIR Bundle (simplified FHIR R4) |
-| `test_integration.py` | 14 tests for the FHIR output |
+| `test_integration.py` | 17 tests for the FHIR output and the web export |
+| `ui/index.html` | Web page (user interface): case lookup + overview, KPOPS colours |
+| `ui/kpops_data.js` | Results for the web page, made by `python cli.py export` |
 | `ed2022_pediatric_vitals_with_ids.csv` | Master data file (3,427 cases, with `case_id` + `case_uuid`) |
 | `kpops_results.csv` | KPOPS results for all cases |
 | `Original_KPOPS_Chart.png` | Photo of the original KPOPS chart (source of all thresholds) |
@@ -36,7 +38,8 @@ python3 cli.py interactive                    # several case_ids in a row
 python3 cli.py all                            # all cases -> kpops_results.csv
 python3 cli.py fhir ED22-PED-00010            # one case as FHIR JSON
 python3 cli.py fhir ED22-PED-00010 --out case.json   # save it as a file
-python3 cli.py test                           # run all 40 tests
+python3 cli.py export                         # results -> ui/kpops_data.js for the web page
+python3 cli.py test                           # run all 43 tests
 ```
 
 ## Max score
@@ -61,5 +64,12 @@ Full chart: 9 items x 2 = 18. Dataset (vitals only): 5 items x 2 = 10.
 
 13. Integration layer: simplified FHIR R4 Bundle (Patient + 5 vital Observations with LOINC codes + 1 KPOPS Observation).
     Missing vital -> dataAbsentReason "not-performed". KPOPS has no LOINC code -> own codes. No measurement time in the data -> no effectiveDateTime. Not checked with the official FHIR validator.
+
+14. User interface: one web page (ui/index.html), views = case lookup + overview, plain look with KPOPS colours.
+    The page only displays; all KPOPS calculating stays in the Python inference layer (export -> ui/kpops_data.js).
+    Score shown as total / maximum of what was measured (e.g. 3 / 8 = 4 vitals x 2). Band and colour still come from the total.
+
+## Web page
+Open `ui/index.html` in the browser. After changing the inference layer, run `python cli.py export` again.
 
 Decisions 6-11 are interpretations or additions beyond the official chart.
