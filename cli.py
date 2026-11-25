@@ -7,6 +7,8 @@ CLI for the KPOPS inference layer
   python3 cli.py manual --age 6 --hr 95 --avpu V --instinct 2     (with observations)
   python3 cli.py interactive                    type case_ids one after another
   python3 cli.py all                            all cases -> kpops_results.csv
+  python3 cli.py fhir ED22-PED-00010            one case as FHIR Bundle (integration layer)
+  python3 cli.py fhir ED22-PED-00010 --out case.json   save it as a file
   python3 cli.py test                           run the test scenarios
 """
 
@@ -17,6 +19,7 @@ import unittest
 import pandas as pd
 
 from inference_layer import assess, assess_case_id, is_missing
+from integration_layer import to_fhir_json
 
 DATA_FILE = "ed2022_pediatric_vitals_with_ids.csv"
 
@@ -116,8 +119,21 @@ def cmd_all(args):
     print(f"  of which POSSIBLY UNDERESTIMATED:       {out['flags'].str.contains('UNDERESTIMATED').sum()}")
 
 
+def cmd_fhir(args):
+    r = assess_case_id(args.case_id, load())
+    if r is None:
+        print(f"case_id '{args.case_id}' not found"); return 1
+    text = to_fhir_json(r)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"Saved FHIR Bundle for {r['case_id']} -> {args.out}")
+    else:
+        print(text)
+
+
 def cmd_test(args):
-    suite = unittest.defaultTestLoader.loadTestsFromName("test_scenarios")
+    suite = unittest.defaultTestLoader.loadTestsFromNames(["test_scenarios", "test_integration"])
     return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
 
 
@@ -146,6 +162,10 @@ def main():
     s = sub.add_parser("all", help="check all cases")
     s.add_argument("--out", default="kpops_results.csv")
     s.set_defaults(func=cmd_all)
+
+    s = sub.add_parser("fhir", help="one case as FHIR Bundle (integration layer)")
+    s.add_argument("case_id"); s.add_argument("--out", help="save to this file")
+    s.set_defaults(func=cmd_fhir)
 
     sub.add_parser("test", help="run test scenarios").set_defaults(func=cmd_test)
 
