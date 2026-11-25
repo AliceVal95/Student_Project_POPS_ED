@@ -1,9 +1,9 @@
-# Kiwoko Paediatric Observation Priority Score (KPOPS) – Inference Layer, CLI and Web Page
+# Paediatric Observation Priority Score – Inference Layer, CLI and Web Page
 
 Student project, Digital Health. Not for clinical use.
 
-Scores children's vital signs with the Kiwoko Paediatric Observation Priority Score
-(KPOPS, Kiwoko Hospital, v1 March 2024, based on POPS Leicester).
+Scores children's vital signs with an adapted Paediatric Observation Priority Score chart
+(v1 March 2024, based on POPS, Leicester). In the code this score is called KPOPS.
 
 ## Files
 
@@ -17,7 +17,7 @@ Scores children's vital signs with the Kiwoko Paediatric Observation Priority Sc
 | `ui/index.html` | Web page (user interface): case lookup + overview, KPOPS colours |
 | `diagnosis_codes.py` | Names for the most common ICD-10 first diagnoses + ICD-10 chapters |
 | `add_visit_info.py` | Adds 33 visit columns (time, triage, waiting time, outcome, tests, diagnoses …) from the raw NHAMCS record (checks every row first) |
-| `install_plugin.sh` | Omarchy plugin installer: adds "KPOPS Paediatric ED" to the app launcher |
+| `install_plugin.sh` | Omarchy plugin installer: adds "Paediatric Priority Score" to the app launcher |
 | `DATA_DICTIONARY.md` | Everything the raw file contains (~1,100 variables), and which ones we use |
 | `ed2022_pediatric_raw.csv` | Raw NHAMCS 2022 records (one 2,382-character line per visit) |
 | `ui/kpops_score.js` | Calculator for the page; uses the thresholds exported from the Python knowledge base |
@@ -84,7 +84,7 @@ Full chart: 9 items x 2 = 18. Dataset (vitals only): 5 items x 2 = 10.
 bash install_plugin.sh              # add KPOPS to the launcher
 bash install_plugin.sh --uninstall  # remove it
 ```
-Then press Super + Space and type KPOPS. The page opens in its own window.
+Then press Super + Space and type "Priority". The page opens in its own window.
 
 ## Web page
 Open `ui/index.html` in the browser. After changing the inference layer, run `python cli.py export` again.
@@ -92,5 +92,6 @@ Open `ui/index.html` in the browser. After changing the inference layer, run `py
 16. Web page: full name instead of abbreviation; groups named by meaning ("Review within 30 minutes") instead of score ranges; lists show age, diagnosis, score and review instead of case IDs.
     Look-up by short number ("10") and example buttons, so no case ID is needed. Calculator: type in vital signs, score appears.
     The calculator reads the thresholds exported from the Python knowledge base; a test checks page and Python agree for all 3,427 children.
+17. The hospital that adapted the chart is not named anywhere; the source is described as an adapted POPS chart (v1 March 2024).
 
 Decisions 6-11 are interpretations or additions beyond the official chart.

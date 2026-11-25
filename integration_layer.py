@@ -128,7 +128,7 @@ def build_kpops_observation(result, patient_ref, vital_refs):
         "status": "final",
         "category": [coding(CATEGORY_SYSTEM, "survey", "Survey")],
         "code": coding(KPOPS_SYSTEM, "kpops-total",
-                       "Kiwoko Paediatric Observation Priority Score (KPOPS) total"),
+                       "Paediatric Observation Priority Score (adapted chart) total"),
         "subject": {"reference": patient_ref},
         "valueInteger": result["kpops_total"],
         "derivedFrom": [{"reference": r} for r in vital_refs],

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # KPOPS Omarchy plugin - installer
-# Adds "KPOPS Paediatric ED" to the Omarchy app launcher (Super + Space).
+# Adds "Paediatric Priority Score" to the Omarchy app launcher (Super + Space).
 # The page opens in its own window (Chromium app mode).
 #
 #   bash install_plugin.sh              install (or update) the launcher entry
@@ -49,8 +49,8 @@ fi
 mkdir -p "$(dirname "$DESKTOP_FILE")"
 cat > "$DESKTOP_FILE" <<EOF
 [Desktop Entry]
-Name=KPOPS Paediatric ED
-Comment=Kiwoko POPS - student project, not for clinical use
+Name=Paediatric Priority Score
+Comment=Paediatric Observation Priority Score - student project, not for clinical use
 Exec=$EXEC
 Icon=applications-science
 Terminal=false
@@ -58,6 +58,6 @@ Type=Application
 Categories=Education;
 EOF
 
-echo "Installed. Press Super + Space and type KPOPS."
+echo "Installed. Press Super + Space and type Priority."
 echo "Launcher entry: $DESKTOP_FILE"
 echo "Opens: $URL"

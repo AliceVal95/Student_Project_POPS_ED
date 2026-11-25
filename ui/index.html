@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kiwoko Paediatric Observation Priority Score</title>
+<title>Using the POPS score on emergency department data</title>
 <style>
   :root {
     --green: #5E9E3A; --green-bg: #EAF3DE; --green-text: #27500A;
@@ -106,6 +106,7 @@
   .gauge .mark { position: absolute; top: 12px; width: 3px; height: 20px; background: #111; border-radius: 2px; transform: translateX(-50%); }
   .gauge .val { position: absolute; top: 0; font-size: 11px; font-weight: 700; transform: translateX(-50%); white-space: nowrap; }
   .gauge.none .bar { opacity: .35; }
+  .how { font-size: 13px; color: #555; background: #f6f6f4; border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
   h2.section { display: flex; align-items: center; gap: 10px; margin: 28px 0 0; font-size: 17px; }
   h2.section.big { margin-top: 56px; padding-top: 24px; border-top: 3px solid var(--line); font-size: 19px; }
   .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
@@ -121,8 +122,8 @@
 <body>
 <main>
   <header>
-    <h1>Kiwoko Paediatric Observation Priority Score
-      <small>Children in the emergency department · 2022 data (US, NHAMCS) · based on vital signs</small></h1>
+    <h1>Using the POPS score on emergency department data
+      <small>POPS = Paediatric Observation Priority Score · children in US emergency departments, 2022 (NHAMCS) · based on vital signs</small></h1>
   </header>
 
   <h2 class="section"><span class="tag pt">Patient</span> Look up a child</h2>
@@ -166,40 +167,50 @@
 
   <h2>How soon children needed to be seen</h2>
   <p class="meta">Based on each child's priority score. Click a row to see the children in it.</p>
+<p class="how"><strong>How to read it:</strong> each bar shows how many children fell into that group; a longer bar means more children.</p>
   <div class="bars" id="bars"></div>
   <div class="stats" id="stats"></div>
+  <p class="how"><strong>How to read it:</strong> the tiles count how complete the vital signs were, because missing values can make a score too low.</p>
   <div id="bandList"></div>
 
   <h2>Does the score make sense? Three checks against what really happened</h2>
   <h2 style="font-size:14px">1. Admitted to hospital</h2>
   <p class="meta">If the score finds the sicker children, the more urgent groups should be admitted more often.</p>
+<p class="how"><strong>How to read it:</strong> each bar is the share of children in that group who were admitted; if the score works, the bars get longer from top to bottom.</p>
   <div id="admitChart"></div>
   <h2 style="font-size:14px">2. Waiting time to first doctor / APRN / PA</h2>
   <p class="meta">Median minutes from arrival (dot), with the middle half of children (line). There is no recorded time for first nurse contact.</p>
+<p class="how"><strong>How to read it:</strong> the dot is the typical (median) wait and the line covers the middle half of the children; further right means a longer wait.</p>
   <div id="waitChart"></div>
   <h2 style="font-size:14px">3. Our score compared with the triage level the ED gave</h2>
   <p class="meta">Number of children in each combination. Children with unknown or no triage are left out.</p>
+<p class="how"><strong>How to read it:</strong> each number counts the children who got that group from our score (row) and that triage level from the ED (column).</p>
   <div id="triageTable"></div>
 
   <h2>Seasonal pattern: visits per month</h2>
   <p class="meta">Each column = children seen in that month, split by how soon they needed to be seen.</p>
   <p class="error" style="color:var(--orange-text);background:var(--orange-bg);padding:8px 10px;border-radius:6px">Caution: the CDC says the visit month in NHAMCS should be used with caution and seasonal estimates should not be made. This chart shows the sample only, not a real seasonal pattern.</p>
+<p class="how"><strong>How to read it:</strong> each column is one month; its height is the number of children and the colours show how urgently they needed to be seen.</p>
   <div id="monthChart"></div>
 
   <h2>When do children arrive?</h2>
   <p class="meta">By day of the week and by hour of arrival, split by how soon they needed to be seen.</p>
+<p class="how"><strong>How to read it:</strong> each column is a day of the week or an hour of the day; a taller column means more children arrived then.</p>
   <div id="weekdayChart"></div>
   <div id="hourChart" style="margin-top:20px"></div>
 
   <h2>Most common first diagnoses</h2>
   <p class="meta">Top 15 first diagnoses (ICD-10). The bar is split by how soon the children needed to be seen. Click a row to see the children.</p>
+<p class="how"><strong>How to read it:</strong> the length of each bar is how many children had that first diagnosis, and its colours show how urgently they needed to be seen.</p>
   <div id="dxChart"></div>
   <div id="dxList"></div>
 
   <h2>Missing vitals</h2>
   <p class="meta">How often each vital was not measured. A missing vital counts as 0 points, so the score may be too low.</p>
+<p class="how"><strong>How to read it:</strong> each grey bar is the share of all children whose vital sign was not measured.</p>
   <div class="bars" id="missingBars"></div>
   <h2 style="font-size:14px;margin-top:24px">Missing by age band (% of children in that band)</h2>
+<p class="how"><strong>How to read it:</strong> each cell is the share of children in that age group without that vital sign; red cells mean it was missing in half of them or more.</p>
   <div id="missingTable"></div>
 
   <footer id="footer"></footer>
@@ -284,8 +295,10 @@ function showCase(id) {
           ${adj}
         </div>
       </div>
+      <p class="how"><strong>How to read it:</strong> the big number is the child's points out of the most points possible for what was measured, and its colour shows how soon the child must be seen.</p>
       ${detailsHtml(c[14], PATIENT_GROUPS)}
       <h3 class="part">Vital signs and points</h3>
+      <p class="how"><strong>How to read it:</strong> green is normal, orange gives 1 point and red gives 2 points; the numbers under the bar are the borders between the zones, and the black line is the child's value.</p>
       <table>
         <thead><tr><th>Vital</th><th>Value</th><th>Points</th><th>Where the value sits (${ageBand})</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -597,6 +610,8 @@ function showCalc() {
         ${r.adjusted !== null ? `<p class="meta">Adjusted (proportional) score: ${r.adjusted} – not the official score</p>` : ""}
       </div>
     </div>
+<p class="how"><strong>How to read it:</strong> the big number is the child's points out of the most points possible for what was measured, and its colour shows how soon the child must be seen.</p>
+    <p class="how"><strong>How to read it:</strong> green is normal, orange gives 1 point and red gives 2 points; the numbers under the bar are the borders between the zones, and the black line is the child's value.</p>
     <table><thead><tr><th>Item</th><th>Value</th><th>Points</th><th>Where the value sits (${r.band})</th></tr></thead><tbody>${rows}</tbody></table>
     <ul class="flags">${flags.map(f => `<li class="${r.flags.length ? flagClass(f) : "f-info"}">${niceFlag(f)}</li>`).join("")}</ul>`;
 }
@@ -608,7 +623,7 @@ $("search").addEventListener("submit", e => { e.preventDefault(); showCase($("ca
 $("caseInput").addEventListener("input", () => { $("error").textContent = ""; });
 $("random").addEventListener("click", () => showCase(D.cases[Math.floor(Math.random() * D.cases.length)][0]));
 $("footer").innerHTML = `Data: ${D.source} (${D.cases.length.toLocaleString("en")} cases), exported ${D.generated}.
-  Scoring: Kiwoko Paediatric Observation Priority Score chart, Kiwoko Hospital, v1 March 2024 – vitals only (5 of 9 items); breathing, AVPU, HCW instinct and other history are not in the data, so real scores may be higher.
+  Thresholds: an adapted Paediatric Observation Priority Score (POPS) chart, v1 March 2024 – vitals only (5 of 9 items); breathing, AVPU, HCW instinct and other history are not in the data, so real scores may be higher.
   Visit month, weekday, arrival time and first diagnosis from the NHAMCS 2022 raw record. Visit details (triage, waiting time, outcome, tests, etc.) decoded from the same record using the CDC codebook. Counts are unweighted sample counts from a survey of US emergency departments, not national totals.
   Student project, Digital Health – not for clinical use.`;
 showOverview();

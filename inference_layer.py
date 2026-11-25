@@ -1,7 +1,7 @@
 """
-INFERENCE LAYER  -  KPOPS (Kiwoko Paediatric Observation Priority Score)
+INFERENCE LAYER  -  Paediatric Observation Priority Score (adapted chart, "KPOPS" in the code)
 =======================================================================
-Source: KPOPS chart, Kiwoko Hospital, v1 March 2024 (based on POPS, Leicester).
+Source: adapted POPS chart, v1 March 2024 (based on POPS, Leicester).
 
 Only logic lives here: no reading files, no printing.
 Input : dict  {"age", "hr", "rr", "spo2", "sbp", "temp_c",
