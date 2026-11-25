@@ -90,6 +90,15 @@
   .dx-row:hover .track { outline: 2px solid #ccc; }
   .stack { display: flex; height: 100%; }
 
+  h2.section { display: flex; align-items: center; gap: 10px; margin: 28px 0 0; font-size: 17px; }
+  h2.section.big { margin-top: 56px; padding-top: 24px; border-top: 3px solid var(--line); font-size: 19px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .tag.pt { background: #E6F1FB; color: #0C447C; }
+  .tag.er { background: #EEEDFE; color: #3C3489; }
+  .card.er-card { border-left: 4px solid #AFA9EC; }
+  #case .card { border-left: 4px solid #85B7EB; }
+  h3.part { font-size: 14px; margin: 20px 0 0; }
+
   footer { margin-top: 40px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
 </style>
 </head>
@@ -109,9 +118,12 @@
     </div>
   </header>
 
+  <h2 class="section"><span class="tag pt">Patient</span> One child</h2>
   <section id="case"></section>
 
-  <h2>Overview: all cases</h2>
+  <h2 class="section big"><span class="tag er">ER</span> Emergency department – all children</h2>
+
+  <h2>KPOPS bands</h2>
   <p class="meta">Official KPOPS band per case. Click a band to list its cases.</p>
   <div class="bars" id="bars"></div>
   <div class="stats" id="stats"></div>
@@ -207,7 +219,6 @@ function showCase(id) {
         <div class="actions">
           <p class="title">${caseId}</p>
           <p class="meta">Age ${age} · chart band ${ageBand} · ${measured} of 5 vitals measured · full chart max 18</p>
-          <p class="meta">Visit: ${visit}</p>
           <p><strong>First diagnosis:</strong> ${dxText}</p>
           <p><strong>Review patient:</strong> ${pr.review}</p>
           <p><strong>Inform clinician:</strong> ${pr.inform}</p>
@@ -215,12 +226,17 @@ function showCase(id) {
           ${adj}
         </div>
       </div>
-      ${detailsHtml(c[14])}
+      ${detailsHtml(c[14], PATIENT_GROUPS)}
+      <h3 class="part">Vital signs and KPOPS</h3>
       <table>
         <thead><tr><th>Vital</th><th>Value</th><th>KPOPS</th><th>Thresholds (${ageBand})</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <ul class="flags">${(flags.length ? flags : ["No flags"]).map(f => `<li class="${flags.length ? flagClass(f) : "f-info"}">${f}</li>`).join("")}</ul>
+    </div>
+    <h2 class="section"><span class="tag er">ER</span> This child's emergency department visit</h2>
+    <div class="card er-card">
+      ${detailsHtml(Object.assign({VISIT: visit}, c[14] || {}), ER_GROUPS)}
     </div>`;
   $("caseInput").value = caseId;
   history.replaceState(null, "", "#" + caseId);
@@ -268,18 +284,21 @@ function listBand(band) {
 }
 
 // --- visit details on the case card -------------------------------------
-const DETAIL_GROUPS = [
-  ["Arrival", [["SEX","Sex"],["ARRIVED_BY_AMBULANCE","Arrived by ambulance"],["SEEN_IN_LAST_72H","Seen in this ED in last 72 h"],["PAYMENT","Payment"],["INJURY_VISIT","Injury visit"]]],
-  ["In the ED", [["ED_TRIAGE","ED triage level"],["PAIN_SCALE","Pain scale (0–10)"],["WAIT_MIN","Wait to first doctor/APRN/PA (min)"],["VISIT_LENGTH_MIN","Length of visit (min)"],
-                 ["SEEN_BY_ED_PHYSICIAN","Seen by ED physician"],["SEEN_BY_NURSE","Seen by nurse (RN/LPN)"],["SEEN_BY_NURSE_PRACTITIONER","Seen by nurse practitioner"],["SEEN_BY_PHYSICIAN_ASSISTANT","Seen by physician assistant"]]],
-  ["Care given", [["TESTS_COUNT","Diagnostic tests"],["ANY_IMAGING","Any imaging"],["PROCEDURES_COUNT","Procedures"],["IV_FLUIDS","IV fluids"],["NEBULIZER","Nebulizer"],["MEDS_COUNT","Medications"]]],
+const PATIENT_GROUPS = [
+  ["About the child", [["SEX","Sex"],["PAIN_SCALE","Pain scale (0–10)"],["INJURY_VISIT","Came with an injury"],["PAYMENT","Payment"]]],
   ["Diagnoses and history", [["DIAG2","Second diagnosis"],["DIAG3","Third diagnosis"],["CHRONIC_CONDITIONS","Chronic conditions (count)"],["HAS_ASTHMA","Asthma"]]],
+];
+const ER_GROUPS = [
+  ["Arrival", [["VISIT","Visit"],["ARRIVED_BY_AMBULANCE","Arrived by ambulance"],["SEEN_IN_LAST_72H","Seen in this ED in last 72 h"]]],
+  ["Triage and waiting", [["ED_TRIAGE","ED triage level"],["WAIT_MIN","Wait to first doctor/APRN/PA (min)"],["VISIT_LENGTH_MIN","Length of visit (min)"]]],
+  ["Staff seen", [["SEEN_BY_ED_PHYSICIAN","ED physician"],["SEEN_BY_NURSE","Nurse (RN/LPN)"],["SEEN_BY_NURSE_PRACTITIONER","Nurse practitioner"],["SEEN_BY_PHYSICIAN_ASSISTANT","Physician assistant"]]],
+  ["Care given", [["TESTS_COUNT","Diagnostic tests"],["ANY_IMAGING","Any imaging"],["PROCEDURES_COUNT","Procedures"],["IV_FLUIDS","IV fluids"],["NEBULIZER","Nebulizer"],["MEDS_COUNT","Medications"]]],
   ["Outcome", [["LEFT_WITHOUT_BEING_SEEN","Left without being seen"],["ADMITTED","Admitted to this hospital"],["OBSERVATION_THEN_ADMITTED","Observation, then admitted"],["ADMITTED_TO","Admitted to"],["HOSPITAL_DAYS","Days in hospital"],["TRANSFERRED_TO_OTHER_HOSPITAL","Transferred to other hospital"]]],
 ];
-function detailsHtml(d) {
+function detailsHtml(d, groups) {
   if (!d) return "";
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px">` +
-    DETAIL_GROUPS.map(([title, items]) => `<div class="stat" style="background:#f8f8f6">
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px">` +
+    groups.map(([title, items]) => `<div class="stat" style="background:#f8f8f6">
       <div style="font-weight:600;font-size:13px;margin-bottom:4px">${title}</div>
       ${items.map(([k, lbl]) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:2px 0">
         <span class="meta">${lbl}</span><span style="text-align:right">${d[k] ?? "–"}</span></div>`).join("")}
